@@ -1,30 +1,62 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import './App.css'
+import TimelineContainer from './TimeLineContainer.jsx';
 import traverseElements from './assets/js/traverseElements.js';
+import syncKeyframeStylesToDOM from './assets/js/animationStylesheets.js';
 
 
 const RULES_CONFIG = [
   {
     inputId: "ruleInputStrokeWidth",
     inputLabel: "Stroke Width",
-    valueType: "number",
+    inputType: "number",
     rule: "stroke-width",
     inputToggle: "ruleToggleStrokeWidth"
   },
   {
     inputId: "ruleInputStrokeColor",
     inputLabel: "Stroke Color",
-    valueType: "color",
+    inputType: "color",
     rule: "stroke",
     inputToggle: "ruleToggleStrokeColor"
   },
   {
     inputId: "ruleInputOpacity",
     inputLabel: "Opacity",
-    valueType: "number",
+    inputType: "number",
     otherProps: { min: 0, max: 1, step: 0.05 },
     rule: "opacity",
     inputToggle: "ruleToggleOpacity"
+  },
+  {
+    inputId: "ruleInputTransformOrigin",
+    inputLabel: "Transform Origin",
+    inputType: "options",
+    otherProps: {},
+    options: [
+      { value: 'center', label: 'Center' },
+      { value: 'top', label: 'Top' },
+      { value: 'bottom', label: 'Bottom' },
+      { value: 'left', label: 'Left' },
+      { value: 'right', label: 'Right' }
+    ],
+    rule: "transform-origin",
+    inputToggle: "ruleToggleTransformOrigin"
+  },
+  {
+    inputId: "ruleInputTransformBox",
+    inputLabel: "Transform Box",
+    inputType: "options",
+    otherProps: {},
+    options: [
+      { value: 'content-box', label: 'Content Box' },
+      { value: 'border-box', label: 'Border Box' },
+      { value: 'fill-box', label: 'Fill Box' },
+      { value: 'stroke-box', label: 'Stroke Box' },
+      { value: 'view-box', label: 'View Box' }
+    ],
+    rule: "transform-box",
+    inputToggle: "ruleToggleTransformBox"
   },
   {
     rule: "transform",
@@ -33,21 +65,21 @@ const RULES_CONFIG = [
       {
         inputId: "ruleInputTranslateX",
         inputLabel: "Translate X (px)",
-        valueType: "number",
+        inputType: "number",
         rule: "translateX",
         inputToggle: "ruleToggleTranslateX"
       },
       {
         inputId: "ruleInputTranslateY",
         inputLabel: "Translate Y (px)",
-        valueType: "number",
+        inputType: "number",
         rule: "translateY",
         inputToggle: "ruleToggleTranslateY"
       },
       {
         inputId: "ruleInputRotate",
         inputLabel: "Rotate (deg)",
-        valueType: "number",
+        inputType: "number",
         rule: "rotate",
         inputToggle: "ruleToggleRotate"
       }
@@ -97,13 +129,27 @@ function TreeNode({ node, level = 0 ,selectedEl, onSelect}) {
         <label htmlFor={rule.inputId}>{rule.inputLabel}:</label>
         <input
           id={rule.inputId}
-          type={rule.valueType}
+          type={rule.inputType}
           className="ruleInput"
+          list={rule.inputType === `options` && rule.options ? `optionsList_${rule.inputId}` : undefined}
           value={state.value}
           disabled={!state.enabled}
           {...rule.otherProps}
           onChange={(e) => onUpdate(rule.rule, { value: e.target.value })}
         />
+        {/* if the input has an options list we will show it */}
+        {rule.inputType === "options" && (
+          <>
+          <span className="clearInputBtn" onClick={() => onUpdate(rule.rule, { value: '' })}>X</span>
+          <datalist id={`optionsList_${rule.inputId}`}>
+            {rule.options.map(option => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </datalist>
+          </>
+        )}
       </span>
     )
   }
@@ -126,54 +172,103 @@ function TreeNode({ node, level = 0 ,selectedEl, onSelect}) {
       });
     });
   }
-  // ...existing code...
 
+  
+    function downloadSVG() {
+    const svgView = document.getElementById('svgView');
+    const svgElement = svgView?.querySelector('svg');
+    
+    if (!svgElement) {
+      alert('No SVG loaded');
+      return;
+    }
+    
+    const svgContent = svgElement.outerHTML;
+    const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `animated-${Date.now()}.svg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
 function App() {
+  const [totalTime, setTotalTime] = useState(1000); // total time in milliseconds - this will need to be updated based on the highest animation time of any element in the SVG. It will be used to set the max value of the timeline slider
+  const [animationTime, setAnimationTime] = useState(1000); // total time in milliseconds
+  const [currentTime, setCurrentTime] = useState(0); // total time in milliseconds
+  
   // we need an object in which to store the SVG file
   // const [svgFile, setSvgFile] = useState(null);
   // we also need an object that will store the svg structure, as in an object that will represent the svg structure, so we can manipulate it later on.
   const [svgDoc, setSvgDoc] = useState(null);
-
+  
   const [selectedEl, setSelectedEl] = useState(null);
-
+  
   const [svgTree, setSvgTree] = useState([]);
-
+  
   const [stylesByElementId, setStylesByElementId] = useState({});
-
+  
   const [keyframes, setKeyframes] = useState({
     // { [elementId]: [{ frame: 0, styles: {...} }, { frame: 30, styles: {...} }] }
   });
   const [currentFrame, setCurrentFrame] = useState(0);
-
-
+  
+  
   const selectedElRef = useRef(null);
-
+  
   const [ruleState, setRuleState] = useState({
-    'stroke-width': { enabled: true, value: '' },
-    'stroke': { enabled: true, value: '#000000' },
-    'opacity': { enabled: true, value: '1' },
-    'transform': { enabled: true, value: '' },
-    'translateX': { enabled: true, value: '0' },
-    'translateY': { enabled: true, value: '0' },
-    'rotate': { enabled: true, value: '0' }
+    'stroke-width': { enabled: false, value: stylesByElementId[selectedEl]?.['stroke-width'] || '' },
+    'stroke': { enabled: false, value: stylesByElementId[selectedEl]?.['stroke'] || '' },
+    'opacity': { enabled: false, value: stylesByElementId[selectedEl]?.['opacity'] || '' },
+    'transform-box': { enabled: false, value: stylesByElementId[selectedEl]?.['transform-box'] || '' },
+    'transform-origin': { enabled: false, value: stylesByElementId[selectedEl]?.['transform-origin'] || '' },
+    'transform': { enabled: false},
+    'translateX': { enabled: false, value: stylesByElementId[selectedEl]?.['translateX'] || '0' },
+    'translateY': { enabled: false, value: stylesByElementId[selectedEl]?.['translateY'] || '0' },
+    'rotate': { enabled: false, value: stylesByElementId[selectedEl]?.['rotate'] || '0' }
   });
 
   function updateRule(ruleName, patch) {
-    setRuleState(prev => ({
-      ...prev,
-      [ruleName]: { ...prev[ruleName], ...patch }
-    }));
+    // this needs to account for the fact that the ruleState is an object with keys as rule names and values as objects with enabled and value properties. So we need to update the specific rule's enabled or value property based on the patch provided.
+    // We also need to create a special case for the transform rule, which is a composite of translateX, translateY, and rotate. When any of these are updated, we need to recompute the transform string and update the 'transform' rule accordingly.
+
+    if (ruleName === 'opacity') {
+    const val = parseFloat(patch.value);
+    if (val < 0 || val > 1) {
+      alert('Opacity must be between 0 and 1');
+      return;
+    }
+  }
+
+    if (['translateX', 'translateY', 'rotate'].includes(ruleName)) {
+      // Update the specific transform component
+      setRuleState(prev => {
+        const newState = {
+          ...prev,
+          [ruleName]: { ...prev[ruleName], ...patch }
+        };
+        const { translateX, translateY, rotate } = newState;
+        newState.transform = {
+          ...newState.transform,
+          value: `translate(${translateX.value}px, ${translateY.value}px) rotate(${rotate.value}deg)`
+        };
+        return newState;
+      });
+    } else {
+      // Update the specific rule
+      setRuleState(prev => ({
+        ...prev,
+        [ruleName]: { ...prev[ruleName], ...patch }
+      }));
+    }
   }
 
   const [svgStyles, setSvgStyles] = useState([]);
-  function toggleCollapsedUl(event) {
-    if (event.target !== event.currentTarget) return;
-    console.log('toggled collapse in: ', event.currentTarget);
 
-    event.currentTarget.classList.toggle('collapsed');
-  }
   
-  // this will set a "global" variable that will "point" to the element that is being edited currently. It will be used by another function that will call the respective controller for the element.
+  // tThis changes the selected element in the state and also in the ref, so that it can be used in other functions without waiting for the state to update.
   function selectElement(elId) {
     selectedElRef.current = elId; // sync immediately
 
@@ -183,12 +278,10 @@ function App() {
     // svgView.querySelectorAll('.selectedSvgElement').forEach(el => el.classList.remove('selectedSvgElement'));
     // const selectedElement = svgView.querySelector(`#${elId}`);
     // selectedElement && selectedElement.classList.add('selectedSvgElement');
-
   }
 
-  
 
-  async function changeRules() {
+  function changeRules() {
     const currentElId = selectedElRef.current;
   if (!currentElId) {
     alert('No element selected.');
@@ -233,6 +326,83 @@ function handlePlay() {
     }
   });
 }
+
+function getFramePercentage() {
+  if (totalTime === 0) return 0;
+  return (currentTime / totalTime) * 100;
+}
+
+function addKeyframeAtCurrentTime() {
+  const currentElId = selectedElRef.current;
+  if (!currentElId) {
+    alert('No element selected.');
+    return;
+  }
+
+  const framePercent = getFramePercentage();
+  const frameStyles = Object.fromEntries(
+    Object.entries(ruleState)
+      .filter(([, config]) => config.enabled && config.value !== '')
+      .map(([ruleName, config]) => [ruleName, config.value])
+  );
+
+  if (Object.keys(frameStyles).length === 0) {
+    alert('No rules defined. Set some rules first.');
+    return;
+  }
+
+  setKeyframes(prev => ({
+    ...prev,
+    [currentElId]: [
+      ...(prev[currentElId] || []),
+      { frame: framePercent, styles: frameStyles }
+    ]
+  }));
+
+  console.log(`Keyframe added for ${currentElId} at ${framePercent.toFixed(2)}%`);
+}
+
+function removeKeyframe(elementId, frameIndex) {
+  setKeyframes(prev => ({
+    ...prev,
+    [elementId]: prev[elementId].filter((_, idx) => idx !== frameIndex)
+  }));
+}
+
+function editKeyframeStyles(elementId, frameIndex, newStyles) {
+  setKeyframes(prev => {
+    const updatedFrames = [...prev[elementId]];
+    updatedFrames[frameIndex] = {
+      ...updatedFrames[frameIndex],
+      styles: newStyles
+    };
+    return {
+      ...prev,
+      [elementId]: updatedFrames
+    };
+  });
+}
+
+function applyAnimationPreviewDelay() {
+  const svgView = document.getElementById('svgView');
+  if (!svgView || totalTime === 0) return;
+
+  Object.entries(keyframes).forEach(([elementId, keyframesData]) => {
+    if (!keyframesData || keyframesData.length === 0) return;
+
+    const targetEl = svgView.querySelector(`#${CSS.escape(elementId)}`);
+    if (!targetEl) return;
+
+    // Apply animation styles with negative delay for scrubbing
+    targetEl.style.animationName = `${elementId}_anim`;
+    targetEl.style.animationDuration = `${totalTime}ms`;
+    targetEl.style.animationTimingFunction = 'linear';
+    targetEl.style.animationFillMode = 'forwards';
+    targetEl.style.animationPlayState = 'paused';
+    targetEl.style.animationDelay = `-${currentTime}ms`;
+  });
+}
+
 
 function toggleStyle(id) {
   // this function goes through the array of rules and toggles the enabled property of the rule with the given id. It then updates the state with the new array of rules.
@@ -317,6 +487,8 @@ async function handleFileChange(event) {
 
     setSvgDoc(svgParsed);
     console.log('svg contents:', svgDoc);
+
+    setStylesByElementId({}); // clears stylesByElementId state
     svgView.innerHTML = svgParsed.documentElement.outerHTML;
 
     // Read rules AFTER injection so .sheet is available
@@ -369,6 +541,24 @@ useEffect(() => {
   });
 }, [svgStyles, svgDoc]);
 
+useEffect(() => {
+  syncKeyframeStylesToDOM(keyframes, setSvgStyles);
+}, [keyframes, svgDoc]);
+
+useEffect(() => {
+  applyAnimationPreviewDelay();
+}, [currentTime, keyframes, totalTime]);
+
+function addKeyframe(elementId, frame, styles) {
+  setKeyframes(prev => ({
+    ...prev,
+    [elementId]: [
+      ...(prev[elementId] || []),
+      { frame, styles }
+    ]
+  }));
+  // This automatically triggers the effect above
+}
 
 return (
   <>
@@ -388,6 +578,12 @@ return (
               ))}
             </ul>
           </span>
+                    {selectedEl && stylesByElementId[selectedEl] && (
+            <div className="appliedRules">
+              <h4>Applied Rules:</h4>
+              <pre>{JSON.stringify(stylesByElementId[selectedEl], null, 2)}</pre>
+            </div>
+          )}
         </div>
         <div id="SVGDisplay">
           Display
@@ -422,7 +618,12 @@ return (
             )
           ))}
 
-          <button id="changeCssBtn" onClick={changeRules}>Change Rules</button>
+          <button id="changeCssBtn" onClick={changeRules}>
+            Change Rules
+          </button>
+          <button id="DownloadSVGBtn" onClick={downloadSVG}>
+            Download SVG
+          </button>
           <ul>
             {svgStyles.map(rule => (
               <li key={rule.id}>
@@ -439,9 +640,15 @@ return (
           </ul>
         </div>
       </div>
-      <div className="timelineContainer">
-            <input type="range" min="0" max="100" value={currentFrame} onChange={(e) => setCurrentFrame(parseInt(e.target.value))} />
-      </div>
+      <TimelineContainer
+        animationTime={animationTime}
+        setAnimationTime={setAnimationTime}
+        totalTime={totalTime}
+        setTotalTime={setTotalTime}
+        currentTime={currentTime}
+        setCurrentTime={setCurrentTime}
+      />
+      
       {/* <div id="timelineContainer">
           Timeline Container
         </div> */}

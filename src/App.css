@@ -1,6 +1,9 @@
 *:root{
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   font-size:16px;
+  --gap-sm: 0.2rem;
+  --gap-md: 0.4rem;
+  --gap-bg: 0.8rem;
 }
 #root {
   max-width: 100%;
@@ -33,17 +36,53 @@ p {
 .flex1{
   flex:1;
 }
+.flex-row{
+  display:flex;
+  flex-direction:row;
+}
+.flex-column{
+  display:flex;
+  flex-direction:column;
+}
+.gap-sm{
+  gap: var(--gap-sm);
+}
+.gap-md{
+  gap: var(--gap-md);
+}
+.gap-bg{
+  gap: var(--gap-bg);
+}
 
 #appContainer{
   height:100vh;
   display:flex;
   flex-direction:column;
 }
+.appliedRules{
+  text-align:left;
+  background-color:#f0f0f0;
+  padding:10px;
+  margin-top:10px;
+  font-size:.7rem;
+  max-width:200px;
+  overflow-x: scroll;
+  word-wrap:break-word;
+  overflow-wrap:break-word;
+}
 
-#timelineContainer {
-  display:none;
-  height:200px;
-  border:1px solid green;
+.timelineContainer {
+  height:fit-content;
+  display:flex;
+  flex-direction:column;
+  gap:.3rem;
+  background-color:#6b6b6b22;
+  padding:10px;
+
+  input[type="range"]{
+    margin:0px;
+    width:100%;
+  }
 }
 #svgContents{
   display:flex;
@@ -104,4 +143,15 @@ p {
   margin-bottom:0.5rem;
   background-color: #f0f0f0;
   padding:0.5rem;
+}
+.clearInputBtn{
+  font-size: 0.6rem;
+  font-weight: 500;
+  color:#6e6e6e;
+  cursor: pointer;
+  width:1rem;
+  transform: translateX(-1.1rem);
+  background-color: #fff;
+
+
 }
