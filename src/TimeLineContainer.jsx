@@ -1,36 +1,54 @@
-function TimelineContainer({ animationTime, setAnimationTime, totalTime, setTotalTime, currentTime, setCurrentTime }) {
-    return (
-        <section id="timelineContainer">
-            <h3>Timeline</h3>
-            <div className="timelineContainer">
-                <div className="flex-row gap-bg">
-                    <div className="timelineAnimationTime">
-                        Animation time (ms):
-                        <input type="number" value={animationTime} onChange={(e) => {
-                            setAnimationTime(parseInt(e.target.value))
-                            if(parseInt(e.target.value) > totalTime){
-                                setTotalTime(parseInt(e.target.value))
-                            }
-                        }
-                        }></input> ms
-                    </div>
+import React from 'react';
+import ElementList from './ElementList.jsx';
 
+function TimelineContainer({ animationTime, setAnimationTime, totalTime, setTotalTime, currentTime, setCurrentTime , selectedEl, keyframes, addKeyframeAtCurrentTime, removeKeyframe , svgTree, selectElement, stylesByElementId }) {
+    return (
+        <div className="timelineContainer">
+                <div className="flex-row gap-bg">
                     <div className="timelineTotalTime">
-                        {/* This is just a reference so that the user will be aware of what's the "total" time of the animation based on the highest value of "Animation Time" for a given element  */}
                         Total time (ms):
-                        <input type="number" value={totalTime} disabled></input> ms
+                        <input type="number" value={totalTime} onChange={(e) => setTotalTime(Math.max(1, parseInt(e.target.value) || 1000))}></input> ms
                     </div>
                     <div className="timelineCurrentTime">
                         Current time:
-                        <input type="number" value={currentTime} onChange={(e) => setCurrentTime(parseInt(e.target.value))}></input>
+                        <input type="number" value={currentTime} onChange={(e) => setCurrentTime(Math.max(0, Math.min(totalTime, parseInt(e.target.value) || 0)))}></input> ms
                     </div>
+                    {selectedEl && (
+                        <button onClick={addKeyframeAtCurrentTime} className="addKeyframeBtn">
+                            Add Keyframe
+                        </button>
+                    )}
                 </div>
-                <input type="range" min="0" max="1000" value={currentTime / totalTime * 1000} onChange={(e) => setCurrentTime(parseInt(e.target.value) / 1000 * totalTime)} />
+            <div className="flex-row gap-md">
+                <ElementList 
+                svgTree={svgTree}
+                selectedEl={selectedEl}
+                selectElement={selectElement}
+                stylesByElementId={stylesByElementId}
+                />
+                <input
+                    type="range"
+                    min="0"
+                    max={totalTime}
+                    value={currentTime}
+                    onChange={(e) => setCurrentTime(parseInt(e.target.value))}
+                    style={{ width: '100%' }}
+                />
+                {selectedEl && keyframes[selectedEl] && keyframes[selectedEl].length > 0 && (
+                    <div className="keyframesList">
+                        <h4>Keyframes for {selectedEl}:</h4>
+                        <ul>
+                            {keyframes[selectedEl].map((kf, idx) => (
+                                <li key={idx} className="keyframeItem">
+                                    <span>{kf.frame.toFixed(1)}% - {Object.keys(kf.styles).join(', ')}</span>
+                                    <button onClick={() => removeKeyframe(selectedEl, idx)} className="removeKeyframeBtn">Remove</button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </div>
-            {/* <div id="timelineContainer">
-            Timeline Container
-        </div> */}
-        </section>
+        </div>
     )
 }
 export default TimelineContainer;

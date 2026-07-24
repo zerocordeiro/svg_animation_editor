@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import './App.css'
 import TimelineContainer from './TimeLineContainer.jsx';
 import traverseElements from './assets/js/traverseElements.js';
+import ElementList from './ElementList.jsx';
 import syncKeyframeStylesToDOM from './assets/js/animationStylesheets.js';
 
 
@@ -87,34 +88,7 @@ const RULES_CONFIG = [
   }
 ];
 
-function TreeNode({ node, level = 0 ,selectedEl, onSelect}) {
-    return (
-      <li>
-        <button
-          data-elid={node.id}
-          className={selectedEl === node.id ? 'selectedButton' : ''}
-          onClick={() => onSelect(node.id)}
-          style={{ marginLeft: `${level * 12}px` }}
-        >
-          {node.tag}: {node.id}
-        </button>
 
-        {node.children?.length > 0 && (
-          <ul className="collapsableList" >
-            {node.children.map(child => (
-              <TreeNode 
-              key={child.id} 
-              node={child} 
-              level={level + 1}
-              selectedEl={selectedEl}
-              onSelect={onSelect}
-              />
-            ))}
-          </ul>
-        )}
-      </li>
-    );
-  }
 
   function RuleInputs({ rule, state, onUpdate }) {
     return (
@@ -175,6 +149,7 @@ function TreeNode({ node, level = 0 ,selectedEl, onSelect}) {
 
   
     function downloadSVG() {
+      setCurrentTime(0); // Reset timeline to start before downloading
     const svgView = document.getElementById('svgView');
     const svgElement = svgView?.querySelector('svg');
     
@@ -184,6 +159,9 @@ function TreeNode({ node, level = 0 ,selectedEl, onSelect}) {
     }
     
     const svgContent = svgElement.outerHTML;
+    
+// Need to go through the SVG code and regularize the animations by changing their "animation-play-state" to "running" and making the "animation-iteration-count" infinite
+
     const blob = new Blob([svgContent], { type: 'image/svg+xml' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -309,6 +287,7 @@ function App() {
 
 }
 function handlePlay() {
+  console.log('Play button clicked');
   document.querySelectorAll('#svgView *').forEach(el => {
     const styleEl = el.querySelector(':scope > style');
     if (styleEl && styleEl.innerHTML.includes('animation-name')) {
@@ -321,7 +300,7 @@ function handlePlay() {
       // 4. Ensure play state is running in the style tag
       styleEl.innerHTML = styleEl.innerHTML.replace(
         /animation-play-state:\s*(paused|running)/g,
-        'animation-play-state: running'
+        'animation-play-state: running; animation-iteration-count: infinite'
       );
     }
   });
@@ -489,6 +468,9 @@ async function handleFileChange(event) {
     console.log('svg contents:', svgDoc);
 
     setStylesByElementId({}); // clears stylesByElementId state
+
+    setKeyframes({}); // Reset keyframes
+    setCurrentTime(0); // Reset timeline to start
     svgView.innerHTML = svgParsed.documentElement.outerHTML;
 
     // Read rules AFTER injection so .sheet is available
@@ -564,37 +546,12 @@ return (
   <>
     <section id="appContainer">
       <div className="flexrow fullwidth flex1">
-        <div id="elementList">
-          Element List
-          <span id="svgContents">
-            <ul>
-              {svgTree.map(node => (
-                <TreeNode 
-                key={node.id} 
-                node={node} 
-                selectedEl={selectedEl}
-                onSelect={selectElement}
-                />
-              ))}
-            </ul>
-          </span>
-                    {selectedEl && stylesByElementId[selectedEl] && (
-            <div className="appliedRules">
-              <h4>Applied Rules:</h4>
-              <pre>{JSON.stringify(stylesByElementId[selectedEl], null, 2)}</pre>
-            </div>
-          )}
-        </div>
-        <div id="SVGDisplay">
-          Display
-          {/* I will insert an input which will be expecting a svg. It will get this SVG, then read it and parse it as an object */}
-          <input id="svgInput" type="file" accept=".svg" onChange={handleFileChange} />
-          <span id="svgView"></span>
-        </div>
+        
         <div id="propertiesList">
           Properties List
           <button id="playBtn" onClick={handlePlay}>Play</button>
 
+        
           {RULES_CONFIG.map(rule => (
             rule.rule === 'transform' ? (
               <div key={rule.rule} className="ruleBox transformRuleGroup">
@@ -639,6 +596,12 @@ return (
             ))}
           </ul>
         </div>
+        <div id="svgDisplay">
+          Display
+          {/* I will insert an input which will be expecting a svg. It will get this SVG, then read it and parse it as an object */}
+          <input id="svgInput" type="file" accept=".svg" onChange={handleFileChange} />
+          <span id="svgView"></span>
+        </div>
       </div>
       <TimelineContainer
         animationTime={animationTime}
@@ -647,6 +610,13 @@ return (
         setTotalTime={setTotalTime}
         currentTime={currentTime}
         setCurrentTime={setCurrentTime}
+        selectedEl={selectedEl}
+        keyframes={keyframes}
+        addKeyframeAtCurrentTime={addKeyframeAtCurrentTime}
+        removeKeyframe={removeKeyframe}
+        svgTree={svgTree}
+        selectElement={selectElement}
+        stylesByElementId={stylesByElementId}
       />
       
       {/* <div id="timelineContainer">
