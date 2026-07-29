@@ -1,17 +1,23 @@
 import React from 'react';
 import ElementList from './ElementList.jsx';
 
-function TimelineContainer({ animationTime, setAnimationTime, totalTime, setTotalTime, currentTime, setCurrentTime , selectedEl, keyframes, addKeyframeAtCurrentTime, removeKeyframe , svgTree, selectElement, stylesByElementId }) {
+function TimelineContainer({ animationTime, setAnimationTime, maxTime, currentTime, setCurrentTime , selectedEl, keyframes, addKeyframeAtCurrentTime, removeKeyframe , svgTree, selectElement, stylesByElementId }) {
+    function updateAnimationTime(e){
+        if (e.target.value < 0) {
+            e.target.value = 0;
+        }
+        setAnimationTime(parseInt(e.target.value));
+    }
     return (
-        <div className="timelineContainer">
-                <div className="flex-row gap-bg">
+        <div id="timelineContainer">
+                <div id="timelineValues" className="flex-row gap-bg">
                     <div className="timelineTotalTime">
-                        Total time (ms):
-                        <input type="number" value={totalTime} onChange={(e) => setTotalTime(Math.max(1, parseInt(e.target.value) || 1000))}></input> ms
+                        Animation time (ms):
+                        <input type="number" value={animationTime} onChange={updateAnimationTime}></input> ms
                     </div>
                     <div className="timelineCurrentTime">
                         Current time:
-                        <input type="number" value={currentTime} onChange={(e) => setCurrentTime(Math.max(0, Math.min(totalTime, parseInt(e.target.value) || 0)))}></input> ms
+                        <input type="number" value={currentTime} onChange={(e) => setCurrentTime(Math.max(0, Math.min(maxTime, parseInt(e.target.value) || 0)))}></input> ms
                     </div>
                     {selectedEl && (
                         <button onClick={addKeyframeAtCurrentTime} className="addKeyframeBtn">
@@ -19,21 +25,19 @@ function TimelineContainer({ animationTime, setAnimationTime, totalTime, setTota
                         </button>
                     )}
                 </div>
-            <div className="flex-row gap-md">
+            <div id="timelineItems" className="flex-row gap-md">
                 <ElementList 
                 svgTree={svgTree}
                 selectedEl={selectedEl}
                 selectElement={selectElement}
                 stylesByElementId={stylesByElementId}
+                hierarchy = {0}
+                maxTime={maxTime}
+                animationTime={animationTime}
+                currentTime={currentTime}
+                setCurrentTime={setCurrentTime}
                 />
-                <input
-                    type="range"
-                    min="0"
-                    max={totalTime}
-                    value={currentTime}
-                    onChange={(e) => setCurrentTime(parseInt(e.target.value))}
-                    style={{ width: '100%' }}
-                />
+                
                 {selectedEl && keyframes[selectedEl] && keyframes[selectedEl].length > 0 && (
                     <div className="keyframesList">
                         <h4>Keyframes for {selectedEl}:</h4>

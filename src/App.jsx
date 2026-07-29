@@ -3,6 +3,7 @@ import './App.css'
 import TimelineContainer from './TimeLineContainer.jsx';
 import traverseElements from './assets/js/traverseElements.js';
 import ElementList from './ElementList.jsx';
+import RuleInputs from './RuleInputs.jsx';
 import syncKeyframeStylesToDOM from './assets/js/animationStylesheets.js';
 
 
@@ -90,43 +91,7 @@ const RULES_CONFIG = [
 
 
 
-  function RuleInputs({ rule, state, onUpdate }) {
-    return (
-      <span className="ruleSetter">
-        <input
-          id={rule.inputToggle}
-          type="checkbox"
-          className="ruleToggle"
-          checked={state.enabled}
-          onChange={(e) => onUpdate(rule.rule, { enabled: e.target.checked })}
-        />
-        <label htmlFor={rule.inputId}>{rule.inputLabel}:</label>
-        <input
-          id={rule.inputId}
-          type={rule.inputType}
-          className="ruleInput"
-          list={rule.inputType === `options` && rule.options ? `optionsList_${rule.inputId}` : undefined}
-          value={state.value}
-          disabled={!state.enabled}
-          {...rule.otherProps}
-          onChange={(e) => onUpdate(rule.rule, { value: e.target.value })}
-        />
-        {/* if the input has an options list we will show it */}
-        {rule.inputType === "options" && (
-          <>
-          <span className="clearInputBtn" onClick={() => onUpdate(rule.rule, { value: '' })}>X</span>
-          <datalist id={`optionsList_${rule.inputId}`}>
-            {rule.options.map(option => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </datalist>
-          </>
-        )}
-      </span>
-    )
-  }
+
 
     // ...existing code...
   function applyStylesToDom(stylesMap) {
@@ -173,7 +138,8 @@ const RULES_CONFIG = [
     URL.revokeObjectURL(url);
   }
 function App() {
-  const [totalTime, setTotalTime] = useState(1000); // total time in milliseconds - this will need to be updated based on the highest animation time of any element in the SVG. It will be used to set the max value of the timeline slider
+  const [maxTime, setMaxTime] = useState(1000); // total time in milliseconds - this will need to be updated based on the highest animation time of any element in the SVG. It will be used to set the max value of the timeline slider
+
   const [animationTime, setAnimationTime] = useState(1000); // total time in milliseconds
   const [currentTime, setCurrentTime] = useState(0); // total time in milliseconds
   
@@ -192,7 +158,6 @@ function App() {
     // { [elementId]: [{ frame: 0, styles: {...} }, { frame: 30, styles: {...} }] }
   });
   const [currentFrame, setCurrentFrame] = useState(0);
-  
   
   const selectedElRef = useRef(null);
   
@@ -307,8 +272,8 @@ function handlePlay() {
 }
 
 function getFramePercentage() {
-  if (totalTime === 0) return 0;
-  return (currentTime / totalTime) * 100;
+  if (maxTime === 0) return 0;
+  return (currentTime / maxTime) * 100;
 }
 
 function addKeyframeAtCurrentTime() {
@@ -364,7 +329,7 @@ function editKeyframeStyles(elementId, frameIndex, newStyles) {
 
 function applyAnimationPreviewDelay() {
   const svgView = document.getElementById('svgView');
-  if (!svgView || totalTime === 0) return;
+  if (!svgView || maxTime === 0) return;
 
   Object.entries(keyframes).forEach(([elementId, keyframesData]) => {
     if (!keyframesData || keyframesData.length === 0) return;
@@ -374,7 +339,7 @@ function applyAnimationPreviewDelay() {
 
     // Apply animation styles with negative delay for scrubbing
     targetEl.style.animationName = `${elementId}_anim`;
-    targetEl.style.animationDuration = `${totalTime}ms`;
+    targetEl.style.animationDuration = `${maxTime}ms`;
     targetEl.style.animationTimingFunction = 'linear';
     targetEl.style.animationFillMode = 'forwards';
     targetEl.style.animationPlayState = 'paused';
@@ -481,7 +446,7 @@ async function handleFileChange(event) {
       Array.from(sheet.cssRules).forEach((rule, ruleIdx) => {
         rules.push({
           id: `${sheetIdx}-${ruleIdx}`,
-          label: rule.selectorText || '@rule',
+          label: rule.selectorText || rule.cssText.split('{')[0].trim(),
           cssText: rule.cssText,
           enabled: true,
           sheetIdx,
@@ -490,6 +455,8 @@ async function handleFileChange(event) {
       });
     });
     setSvgStyles(rules);
+
+    console.log('Styles after reading: ', rules);
 
     return false;
   }
@@ -529,7 +496,7 @@ useEffect(() => {
 
 useEffect(() => {
   applyAnimationPreviewDelay();
-}, [currentTime, keyframes, totalTime]);
+}, [currentTime, keyframes, maxTime]);
 
 function addKeyframe(elementId, frame, styles) {
   setKeyframes(prev => ({
@@ -542,10 +509,11 @@ function addKeyframe(elementId, frame, styles) {
   // This automatically triggers the effect above
 }
 
+
 return (
   <>
     <section id="appContainer">
-      <div className="flexrow fullwidth flex1">
+      <div id="gridViewContainer" className="fullwidth">
         
         <div id="propertiesList">
           Properties List
@@ -581,7 +549,16 @@ return (
           <button id="DownloadSVGBtn" onClick={downloadSVG}>
             Download SVG
           </button>
-          <ul>
+        </div>
+        <div id="svgDisplay">
+          Display
+          {/* I will insert an input which will be expecting a svg. It will get this SVG, then read it and parse it as an object */}
+          <input id="svgInput" type="file" accept=".svg" onChange={handleFileChange} />
+          <span id="svgView"></span>
+        </div>
+        <div id="svgStylesListContainer">
+          Pre-existing Styles:
+          <ul id="svgStylesList">
             {svgStyles.map(rule => (
               <li key={rule.id}>
                 <label>
@@ -595,19 +572,12 @@ return (
               </li>
             ))}
           </ul>
-        </div>
-        <div id="svgDisplay">
-          Display
-          {/* I will insert an input which will be expecting a svg. It will get this SVG, then read it and parse it as an object */}
-          <input id="svgInput" type="file" accept=".svg" onChange={handleFileChange} />
-          <span id="svgView"></span>
-        </div>
+          </div>
       </div>
       <TimelineContainer
         animationTime={animationTime}
         setAnimationTime={setAnimationTime}
-        totalTime={totalTime}
-        setTotalTime={setTotalTime}
+        maxTime={maxTime}
         currentTime={currentTime}
         setCurrentTime={setCurrentTime}
         selectedEl={selectedEl}

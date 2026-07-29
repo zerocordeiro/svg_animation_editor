@@ -1,28 +1,44 @@
 import React from 'react';
 import TreeNode from './TreeNode';
 
-function ElementList({ svgTree, selectedEl, selectElement, stylesByElementId }) {
+function ElementList({ svgTree, selectedEl, selectElement, stylesByElementId, hierarchy, maxTime, animationTime, currentTime, setCurrentTime }) {
     return (
         <div id="elementList">
             Element List
-            <span id="svgContents">
-                <ul>
+            
+            <table id="svgContents">
+                <thead>
+                    <tr>
+                        <th>Element</th>
+                        <th><input id="timelineControlInput"
+                        type="range"
+                        min="0"
+                        max={animationTime}
+                        value={currentTime}
+                        onChange={(e) => setCurrentTime(parseInt(e.target.value))}
+                        />
+                    </th>
+                    </tr>
+                </thead>
+                <tbody>
                     {svgTree.map(node => (
                         <TreeNode
-                            key={node.id}
-                            node={node}
-                            selectedEl={selectedEl}
-                            onSelect={selectElement}
+                        key={node.id}
+                        node={node}
+                        selectedEl={selectedEl}
+                        onSelect={selectElement}
+                        hierarchy = {hierarchy+1}
                         />
                     ))}
-                </ul>
-            </span>
+                </tbody>
+            </table>
             {selectedEl && stylesByElementId[selectedEl] && (
                 <div className="appliedRules">
                     <h4>Applied Rules:</h4>
                     <pre>{JSON.stringify(stylesByElementId[selectedEl], null, 2)}</pre>
                 </div>
             )}
+            
         </div>
     );
 }
