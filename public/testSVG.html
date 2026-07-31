@@ -13,13 +13,18 @@
   width="320" height="320" viewBox="0 0 320 320">
     <defs>
       <style>
-        polygon {
+        polygon#p1 {
           fill: lightgreen;
           animation-name: polygonAnimation;
           animation-duration: 2s;
           animation-iteration-count: infinite;
           animation-delay: 4s;
         }
+        polygon#p2{
+          fill: cyan;
+          stroke: none;
+        }
+
         circle {
           fill: #ff3333e0;
           animation-name: circleAnimation;
@@ -52,9 +57,10 @@
         }
       </style>
     </defs>
-    <polygon points="10,100 250,310 10,310" fill="pink" stroke="black" stroke-width="2px" />
+    <polygon id="p1" points="10,100 250,310 10,310" fill="pink" stroke="black" stroke-width="2px" />
     <circle cx="160" cy="140" r="120" fill="none" stroke="black" stroke-width="2px" />
     <path d="M40,270 L210,130" fill="none" stroke="black" stroke-width="2px" />
+    <polygon id="p2" points="40,40 50,40 55,30 60,40 70,40 64,48 67,60 55,52 43,60 46,48" fill="yellow" stroke="orange" stroke-width="4px" />
   </svg>
   
 </body>

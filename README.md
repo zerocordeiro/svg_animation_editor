@@ -12,3 +12,8 @@ This readme will be edited as work goes on.
 npx i to install dependencies
 
 npx vite (optional --host) to run server
+
+
+# KNOW BUGS:
+1. When you activate or deactivate an empty rule the alert for "no rules to apply" will show up.
+1.a. Another semi-related issue that needs to be addressed is that the element's styles should be reflected on the inputs' values.

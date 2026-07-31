@@ -161,11 +161,15 @@ p {
     }
     .elTimelineContainer{
       padding: 0.3em;
+      border-bottom: 1px solid #808080;
+    }
+    .elIdentificationContainer{
+      border-bottom: 1px solid #808080;
     }
     .timelineElement{
       display:block;
-      background-color:#64b9ff;
-      height:.8rem;
+      background-color:#99d9ff;
+      height:.6rem;
       width:100%;
     }
   }
@@ -333,15 +337,15 @@ p {
 }
 
 .timelineTotalTime,
-.timelineCurrentTime {
+.timelineCurrentTime,
+.timelineTimeElement {
   display: flex;
   align-items: center;
   gap: 0.3rem;
   font-size: 0.9rem;
 }
 
-.timelineTotalTime input,
-.timelineCurrentTime input {
+.timelineTimeElement input {
   width: 80px;
   padding: 0.2rem;
 }

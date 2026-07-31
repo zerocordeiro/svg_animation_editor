@@ -11,13 +11,16 @@ function TimelineContainer({ animationTime, setAnimationTime, maxTime, currentTi
     return (
         <div id="timelineContainer">
                 <div id="timelineValues" className="flex-row gap-bg">
-                    <div className="timelineTotalTime">
+                    <div id="timelineTotalTime" className="timelineTimeElement">
                         Animation time (ms):
                         <input type="number" value={animationTime} onChange={updateAnimationTime}></input> ms
                     </div>
-                    <div className="timelineCurrentTime">
+                    <div id="timelineCurrentTime" className="timelineTimeElement">
                         Current time:
                         <input type="number" value={currentTime} onChange={(e) => setCurrentTime(Math.max(0, Math.min(maxTime, parseInt(e.target.value) || 0)))}></input> ms
+                    </div>
+                    <div id="timelineMaxTime" className="timelineTimeElement">
+                        Max time: {maxTime} ms
                     </div>
                     {selectedEl && (
                         <button onClick={addKeyframeAtCurrentTime} className="addKeyframeBtn">

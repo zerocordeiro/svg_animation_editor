@@ -13,7 +13,7 @@ function ElementList({ svgTree, selectedEl, selectElement, stylesByElementId, hi
                         <th><input id="timelineControlInput"
                         type="range"
                         min="0"
-                        max={animationTime}
+                        max={maxTime}
                         value={currentTime}
                         onChange={(e) => setCurrentTime(parseInt(e.target.value))}
                         />
@@ -28,6 +28,8 @@ function ElementList({ svgTree, selectedEl, selectElement, stylesByElementId, hi
                         selectedEl={selectedEl}
                         onSelect={selectElement}
                         hierarchy = {hierarchy+1}
+                        maxTime={maxTime}
+                        animationTime={animationTime}
                         />
                     ))}
                 </tbody>
