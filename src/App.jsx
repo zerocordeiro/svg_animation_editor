@@ -144,7 +144,7 @@ function downloadSVG(setCurrentTime) {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
-async function updateRule(ruleName, patch, ruleState, setRuleState, changeRules) {
+function updateRule(ruleName, patch, ruleState, setRuleState, changeRules) {
   // this needs to account for the fact that the ruleState is an object with keys as rule names and values as objects with enabled and value properties. So we need to update the specific rule's enabled or value property based on the patch provided.
   // We also need to create a special case for the transform rule, which is a composite of translateX, translateY, and rotate. When any of these are updated, we need to recompute the transform string and update the 'transform' rule accordingly.
 
@@ -180,11 +180,6 @@ async function updateRule(ruleName, patch, ruleState, setRuleState, changeRules)
   console.log('Updated rule state: ', ruleState);
   console.log('Type of the object that contains the rules: ', typeof ruleState);
   // Now we'll go through all the rules in the rulestate to check if any of them is "active". If they are, we will execute changeRules().
-  const anyActive = await Object.values(ruleState).some(config => config.enabled);
-  if (anyActive) {
-    console.log('At least one rule is active. Applying changes...', Object.entries(ruleState).filter(([rule, config]) => config.enabled));
-    changeRules(); // Apply changes immediately after updating the rule state
-  }
 }
 function App() {
   const [maxTime, setMaxTime] = useState(1000); // total time in milliseconds - this will need to be updated based on the highest animation time of any element in the SVG. It will be used to set the max value of the timeline slider
@@ -511,6 +506,28 @@ function App() {
     applyAnimationPreviewDelay();
   }, [currentTime, keyframes, maxTime]);
 
+  useEffect(() => {
+    // Auto-apply rules whenever ruleState changes
+    const currentElId = selectedElRef.current;
+    if (!currentElId) return;
+
+    const rulesToApply = Object.fromEntries(
+      Object.entries(ruleState)
+        .filter(([, config]) => config.enabled && config.value !== '')
+        .map(([ruleName, config]) => [ruleName, config.value])
+    );
+
+    if (Object.keys(rulesToApply).length === 0) return;
+
+    setStylesByElementId(prev => ({
+      ...prev,
+      [currentElId]: {
+        ...(prev[currentElId] || {}),
+        ...rulesToApply
+      }
+    }));
+  }, [ruleState, selectedEl]);
+
   function addKeyframe(elementId, frame, styles) {
     setKeyframes(prev => ({
       ...prev,
@@ -549,7 +566,6 @@ function App() {
                       onUpdate={updateRule}
                       ruleState={ruleState}
                       setRuleState={setRuleState}
-                      changeRules={changeRules}
                     />
                   ))}
                 </div>
@@ -561,14 +577,10 @@ function App() {
                   onUpdate={updateRule}
                   ruleState={ruleState}
                   setRuleState={setRuleState}
-                  changeRules={changeRules}
                 />
               )
             ))}
 
-            <button id="changeCssBtn" onClick={changeRules}>
-              Change Rules
-            </button>
             <button id="DownloadSVGBtn" onClick={() => downloadSVG(setCurrentTime)}>
               Download SVG
             </button>
